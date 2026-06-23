@@ -1,0 +1,518 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>SNAKE_BUILD.LOG</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Press+Start+2P&family=JetBrains+Mono:wght@400;500;700&display=swap');
+
+:root{
+  --bg:#0a0f0c;
+  --bg-panel:#10160f;
+  --bg-cell:#1a241c;
+  --grid-line:#223027;
+  --text:#e8f5ea;
+  --text-dim:#6f8a78;
+  --snake:#4fe07a;
+  --snake-head:#b6ffce;
+  --food:#ff5d4a;
+  --border:#26352b;
+}
+
+*{box-sizing:border-box;}
+
+body{
+  margin:0;
+  background:var(--bg);
+  color:var(--text);
+  font-family:'JetBrains Mono', monospace;
+  min-height:100vh;
+  background-image:
+    repeating-linear-gradient(0deg, rgba(255,255,255,0.012) 0px, rgba(255,255,255,0.012) 1px, transparent 1px, transparent 3px);
+}
+
+.app{
+  max-width:760px;
+  margin:0 auto;
+  padding:28px 18px 60px;
+}
+
+/* ---------- HERO ---------- */
+.hero{
+  border:1px solid var(--border);
+  background:var(--bg-panel);
+  border-radius:6px;
+  padding:20px 20px 16px;
+  margin-bottom:22px;
+}
+.hero-top{
+  display:flex;
+  justify-content:space-between;
+  align-items:flex-start;
+  gap:12px;
+  margin-bottom:18px;
+}
+.eyebrow{
+  margin:0 0 6px;
+  font-size:11px;
+  letter-spacing:2px;
+  color:var(--text-dim);
+}
+.title{
+  margin:0;
+  font-family:'Press Start 2P', monospace;
+  font-size:20px;
+  line-height:1.4;
+  color:var(--snake-head);
+  text-shadow:0 0 8px rgba(79,224,122,0.35);
+}
+.cursor{
+  display:inline-block;
+  animation:blink 1.1s steps(2) infinite;
+  color:var(--food);
+}
+@keyframes blink{50%{opacity:0;}}
+
+.reset-btn{
+  flex-shrink:0;
+  background:transparent;
+  border:1px solid var(--border);
+  color:var(--text-dim);
+  font-family:'JetBrains Mono', monospace;
+  font-size:11px;
+  letter-spacing:1px;
+  padding:8px 12px;
+  border-radius:4px;
+  cursor:pointer;
+  white-space:nowrap;
+}
+.reset-btn:hover{border-color:var(--food); color:var(--food);}
+.reset-btn.confirm{border-color:var(--food); color:var(--food);}
+
+.board{
+  display:flex;
+  flex-wrap:wrap;
+  gap:3px;
+  margin-bottom:10px;
+}
+.cell{
+  width:11px;
+  height:11px;
+  border-radius:2px;
+  background:var(--bg-cell);
+  border:1px solid var(--grid-line);
+}
+.cell.filled{background:var(--snake); border-color:var(--snake);}
+.cell.head{background:var(--snake-head); border-color:var(--snake-head); box-shadow:0 0 5px rgba(182,255,206,0.6);}
+.cell.next{background:var(--bg-cell); border-color:var(--food); animation:pulse 1.4s ease-in-out infinite;}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 rgba(255,93,74,0);} 50%{box-shadow:0 0 6px rgba(255,93,74,0.7);}}
+
+.board-caption{
+  margin:0;
+  font-size:12px;
+  color:var(--text-dim);
+  letter-spacing:1px;
+}
+.board-caption span{color:var(--snake-head); font-weight:700;}
+.board-caption.done span{color:var(--food);}
+
+/* ---------- PHASES ---------- */
+.phases{display:flex; flex-direction:column; gap:10px;}
+
+.phase{
+  border:1px solid var(--border);
+  background:var(--bg-panel);
+  border-radius:6px;
+  overflow:hidden;
+}
+.phase.complete{border-color:var(--snake);}
+
+.phase-header{
+  width:100%;
+  display:flex;
+  align-items:center;
+  gap:10px;
+  background:none;
+  border:none;
+  color:var(--text);
+  font-family:'JetBrains Mono', monospace;
+  text-align:left;
+  padding:13px 14px;
+  cursor:pointer;
+}
+.phase-index{
+  font-family:'Press Start 2P', monospace;
+  font-size:10px;
+  color:var(--text-dim);
+  flex-shrink:0;
+}
+.phase-title{
+  font-size:13px;
+  font-weight:700;
+  letter-spacing:1px;
+  flex-shrink:0;
+}
+.phase-board{
+  display:flex;
+  flex-wrap:nowrap;
+  gap:2px;
+  flex-grow:1;
+  overflow:hidden;
+}
+.phase-board .cell{width:8px; height:8px;}
+.phase-frac{
+  font-size:11px;
+  color:var(--text-dim);
+  flex-shrink:0;
+  min-width:38px;
+  text-align:right;
+}
+.phase.complete .phase-frac{color:var(--snake);}
+.chevron{
+  flex-shrink:0;
+  color:var(--text-dim);
+  transition:transform 0.15s ease;
+  font-size:11px;
+}
+.phase-header[aria-expanded="false"] .chevron{transform:rotate(-90deg);}
+
+.phase-body{
+  padding:0 14px 12px 14px;
+  display:flex;
+  flex-direction:column;
+  gap:2px;
+}
+.phase-body.collapsed{display:none;}
+
+.task{
+  display:flex;
+  align-items:flex-start;
+  gap:10px;
+  padding:6px 4px;
+  border-radius:4px;
+  cursor:pointer;
+}
+.task:hover{background:rgba(255,255,255,0.03);}
+.task input{position:absolute; opacity:0; width:0; height:0;}
+.box{
+  flex-shrink:0;
+  width:15px;
+  height:15px;
+  margin-top:1px;
+  border:1px solid var(--border);
+  border-radius:3px;
+  background:var(--bg-cell);
+  position:relative;
+}
+.box::after{
+  content:"";
+  position:absolute;
+  inset:0;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+}
+.task input:checked + .box{background:var(--snake); border-color:var(--snake);}
+.task input:checked + .box::after{content:"✓"; color:#06210f; font-size:10px; font-weight:700; display:flex; align-items:center; justify-content:center; position:absolute; inset:0;}
+.task input:focus-visible + .box{outline:1px solid var(--food); outline-offset:2px;}
+.task-text{
+  font-size:13px;
+  line-height:1.5;
+  color:var(--text);
+}
+.task input:checked ~ .task-text{color:var(--text-dim); text-decoration:line-through; text-decoration-color:var(--border);}
+
+code{
+  background:rgba(79,224,122,0.08);
+  color:var(--snake-head);
+  padding:1px 4px;
+  border-radius:3px;
+  font-size:12px;
+}
+
+footer{
+  margin-top:26px;
+  font-size:11px;
+  color:var(--text-dim);
+  text-align:center;
+  letter-spacing:0.5px;
+  line-height:1.6;
+}
+
+@media (max-width:480px){
+  .phase-board{display:none;}
+  .title{font-size:16px;}
+}
+</style>
+</head>
+<body>
+
+<div class="app">
+  <header class="hero">
+    <div class="hero-top">
+      <div>
+        <p class="eyebrow">UNITY 6 · 3D GRID GAME</p>
+        <h1 class="title">SNAKE_BUILD<span class="cursor">_</span></h1>
+      </div>
+      <button class="reset-btn" id="resetBtn">RESET</button>
+    </div>
+    <div class="board" id="overallBoard"></div>
+    <p class="board-caption" id="overallCaption"></p>
+  </header>
+
+  <main class="phases" id="phases"></main>
+
+  <footer>
+    check it off when it actually works, not when you think it should.<br>
+    progress is saved on this device automatically.
+  </footer>
+</div>
+
+<script>
+const PHASES = [
+  { id:"p0", title:"SETUP", tasks:[
+    "Install Unity 6.3 LTS via Unity Hub (current LTS — not a random Update build)",
+    "Create new project — 3D (URP) template",
+    "Init git repo + Unity's official <code>.gitignore</code>",
+    "Set folder structure: Scripts / Prefabs / Materials / Scenes / Audio",
+    "Decide: grid-based movement (not free-roam physics)",
+    "Decide: grid size (e.g. 20×20)",
+    "Decide: camera angle — top-down orthographic first",
+  ]},
+  { id:"p1", title:"THE BOARD", tasks:[
+    "Build flat board (plane or tiled cubes)",
+    "Write <code>GridManager.cs</code> — grid↔world coordinate conversion",
+    "Expose board boundaries for other scripts to query",
+  ]},
+  { id:"p2", title:"SNAKE MOVEMENT", tasks:[
+    "Create SnakeHead GameObject (placeholder capsule)",
+    "Write <code>SnakeController.cs</code> — store direction as Vector2Int",
+    "Buffer input, apply only on next tick",
+    "Block 180° reversal (the classic snake bug)",
+    "Move on a fixed-tick coroutine, not per-frame Update",
+    "Head steps exactly one grid cell per tick",
+    "Test head-only movement before touching body or food",
+  ]},
+  { id:"p3", title:"BODY &amp; GROWTH", tasks:[
+    "Create SnakeSegment prefab",
+    "Track segments in a List&lt;Vector3&gt; / List&lt;Transform&gt;",
+    "Each tick: shift every segment to the position the one ahead held last tick",
+    "On food eaten: spawn new segment at the tail's last position",
+    "No Rigidbody — pure transform math only",
+  ]},
+  { id:"p4", title:"FOOD", tasks:[
+    "Food prefab + <code>FoodSpawner.cs</code>",
+    "Spawn on a free cell, retry if occupied by snake body",
+    "Trigger collider + <code>OnTriggerEnter</code> tag check on head",
+    "On eat: despawn, respawn, grow snake, +score",
+  ]},
+  { id:"p5", title:"DEATH CONDITIONS", tasks:[
+    "Wall collision → game over",
+    "Self collision (head hits body) → game over",
+    "Stop the tick coroutine + fire a GameOver event",
+  ]},
+  { id:"p6", title:"UI &amp; SCORE", tasks:[
+    "Canvas + TextMeshPro live score display",
+    "Game Over panel + Restart button",
+    "Optional: pause menu / main menu scene",
+  ]},
+  { id:"p7", title:"CAMERA", tasks:[
+    "Top-down orthographic cam, locked above the board",
+    "Optional: Cinemachine follow cam with slight tilt",
+  ]},
+  { id:"p8", title:"GAME FEEL", tasks:[
+    "Lerp visual position between ticks — kill the teleport look",
+    "Rotate head to face movement direction",
+    "SFX — eat / death / tick",
+    "Particle burst on eating food",
+    "Speed ramps up per food eaten",
+  ]},
+  { id:"p9", title:"STRETCH GOALS", tasks:[
+    "Obstacles on the grid",
+    "Power-ups (slow-mo, shrink, double points)",
+    "Local high score via PlayerPrefs",
+    "Skins / themes for the snake",
+  ]},
+];
+
+const ALL_TASK_IDS = [];
+PHASES.forEach(p => p.tasks.forEach((_, i) => ALL_TASK_IDS.push(p.id + "-" + i)));
+
+let checked = new Set();
+const STORAGE_KEY = "progress";
+
+function buildPhasesDOM(){
+  const container = document.getElementById("phases");
+  container.innerHTML = "";
+  PHASES.forEach((phase, pIndex) => {
+    const section = document.createElement("section");
+    section.className = "phase";
+    section.dataset.phase = phase.id;
+
+    const header = document.createElement("button");
+    header.className = "phase-header";
+    header.dataset.toggle = phase.id;
+    header.setAttribute("aria-expanded", "true");
+    header.innerHTML = `
+      <span class="phase-index">${String(pIndex).padStart(2,"0")}</span>
+      <span class="phase-title">${phase.title}</span>
+      <span class="phase-board" id="pboard-${phase.id}"></span>
+      <span class="phase-frac" id="pfrac-${phase.id}"></span>
+      <span class="chevron">▾</span>
+    `;
+
+    const body = document.createElement("div");
+    body.className = "phase-body";
+    body.id = "pbody-" + phase.id;
+
+    phase.tasks.forEach((text, tIndex) => {
+      const taskId = phase.id + "-" + tIndex;
+      const label = document.createElement("label");
+      label.className = "task";
+      label.innerHTML = `
+        <input type="checkbox" data-id="${taskId}">
+        <span class="box"></span>
+        <span class="task-text">${text}</span>
+      `;
+      body.appendChild(label);
+    });
+
+    header.addEventListener("click", () => {
+      const expanded = header.getAttribute("aria-expanded") === "true";
+      header.setAttribute("aria-expanded", expanded ? "false" : "true");
+      body.classList.toggle("collapsed", expanded);
+    });
+
+    section.appendChild(header);
+    section.appendChild(body);
+    container.appendChild(section);
+  });
+
+  container.querySelectorAll('input[type="checkbox"]').forEach(input => {
+    input.addEventListener("change", e => {
+      const id = e.target.dataset.id;
+      if(e.target.checked) checked.add(id); else checked.delete(id);
+      saveProgress();
+      renderAll();
+    });
+  });
+}
+
+function renderCellRow(target, total, filledCount, cellSizeClass){
+  target.innerHTML = "";
+  for(let i=0; i<total; i++){
+    const cell = document.createElement("span");
+    cell.className = "cell";
+    if(i < filledCount - 1) cell.classList.add("filled");
+    else if(i === filledCount - 1) cell.classList.add("head", "filled");
+    else if(i === filledCount) cell.classList.add("next");
+    target.appendChild(cell);
+  }
+}
+
+function renderAll(){
+  // sync checkbox states
+  document.querySelectorAll('input[type="checkbox"]').forEach(input => {
+    input.checked = checked.has(input.dataset.id);
+  });
+
+  // per-phase boards + fractions + complete state
+  PHASES.forEach(phase => {
+    const total = phase.tasks.length;
+    const done = phase.tasks.filter((_, i) => checked.has(phase.id + "-" + i)).length;
+    const boardEl = document.getElementById("pboard-" + phase.id);
+    const fracEl = document.getElementById("pfrac-" + phase.id);
+    renderCellRow(boardEl, total, done);
+    fracEl.textContent = done + "/" + total;
+    const section = document.querySelector(`.phase[data-phase="${phase.id}"]`);
+    section.classList.toggle("complete", done === total);
+  });
+
+  // overall board
+  const totalDone = ALL_TASK_IDS.filter(id => checked.has(id)).length;
+  renderCellRow(document.getElementById("overallBoard"), ALL_TASK_IDS.length, totalDone);
+  const caption = document.getElementById("overallCaption");
+  if(totalDone === ALL_TASK_IDS.length){
+    caption.innerHTML = `<span>BUILD COMPLETE</span> — ship it.`;
+    caption.classList.add("done");
+  } else {
+    caption.innerHTML = `<span>${totalDone}/${ALL_TASK_IDS.length}</span> segments cleared`;
+    caption.classList.remove("done");
+  }
+}
+
+function focusCurrentPhase(){
+  // expand the first incomplete phase, collapse the rest
+  let targetId = null;
+  for(const phase of PHASES){
+    const done = phase.tasks.filter((_, i) => checked.has(phase.id + "-" + i)).length;
+    if(done < phase.tasks.length){ targetId = phase.id; break; }
+  }
+  if(!targetId) targetId = PHASES[PHASES.length - 1].id;
+
+  PHASES.forEach(phase => {
+    const header = document.querySelector(`.phase-header[data-toggle="${phase.id}"]`);
+    const body = document.getElementById("pbody-" + phase.id);
+    const expand = phase.id === targetId;
+    header.setAttribute("aria-expanded", expand ? "true" : "false");
+    body.classList.toggle("collapsed", !expand);
+  });
+}
+
+async function saveProgress(){
+  try{
+    await window.storage.set(STORAGE_KEY, JSON.stringify(Array.from(checked)));
+  } catch(err){
+    console.error("Could not save progress:", err);
+  }
+}
+
+async function loadProgress(){
+  try{
+    const result = await window.storage.get(STORAGE_KEY);
+    if(result && result.value){
+      const ids = JSON.parse(result.value);
+      checked = new Set(ids);
+    }
+  } catch(err){
+    // no saved progress yet — that's fine
+    checked = new Set();
+  }
+}
+
+let resetArmed = false;
+function setupReset(){
+  const btn = document.getElementById("resetBtn");
+  btn.addEventListener("click", () => {
+    if(!resetArmed){
+      resetArmed = true;
+      btn.textContent = "SURE? CLICK AGAIN";
+      btn.classList.add("confirm");
+      setTimeout(() => {
+        resetArmed = false;
+        btn.textContent = "RESET";
+        btn.classList.remove("confirm");
+      }, 3000);
+      return;
+    }
+    checked = new Set();
+    saveProgress();
+    renderAll();
+    focusCurrentPhase();
+    resetArmed = false;
+    btn.textContent = "RESET";
+    btn.classList.remove("confirm");
+  });
+}
+
+(async function init(){
+  buildPhasesDOM();
+  await loadProgress();
+  renderAll();
+  focusCurrentPhase();
+  setupReset();
+})();
+</script>
+
+</body>
+</html>
